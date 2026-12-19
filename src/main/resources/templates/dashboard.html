@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.dashboard})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <h1 class="h3 mb-0">
+            <span th:text="#{dashboard.title}">Обзор</span>
+            <small class="text-muted fs-6" th:text="${#temporals.format(month.atDay(1), 'LLLL yyyy')}"></small>
+        </h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-primary" th:href="@{/receipts}"><i class="bi bi-camera"></i> <span th:text="#{receipt.upload}"></span></a>
+            <a class="btn btn-outline-primary" th:href="@{/expenses/new}"><i class="bi bi-plus-lg"></i> <span th:text="#{expense.add}"></span></a>
+        </div>
+    </div>
+
+    <!-- Показатели -->
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small" th:text="#{dashboard.spentThisMonth}"></div>
+                <div class="fs-4 fw-semibold" th:text="${@money.format(summary.total)}"></div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small" th:text="#{dashboard.previousMonth}"></div>
+                <div class="fs-4 fw-semibold" th:text="${@money.format(previousTotal)}"></div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small" th:text="#{dashboard.averagePerDay}"></div>
+                <div class="fs-4 fw-semibold" th:text="${@money.format(summary.averagePerDay)}"></div>
+            </div></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <div class="card stat-card h-100"><div class="card-body">
+                <div class="text-muted small" th:text="#{dashboard.operations}"></div>
+                <div class="fs-4 fw-semibold" th:text="${summary.count}"></div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header" th:text="#{dashboard.byCategory}"></div>
+                <div class="card-body">
+                    <canvas id="categoryChart" height="260" th:if="${!summary.byCategory.isEmpty()}"></canvas>
+                    <p class="text-muted mb-0" th:if="${summary.byCategory.isEmpty()}" th:text="#{common.noData}"></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header" th:text="#{dashboard.byMonth}"></div>
+                <div class="card-body"><canvas id="monthChart" height="260"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between">
+                    <span th:text="#{dashboard.budgets}"></span>
+                    <a th:href="@{/budgets}" class="small" th:text="#{common.all}"></a>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-0" th:if="${budgets.isEmpty()}" th:text="#{budget.empty}"></p>
+                    <div class="mb-3" th:each="b : ${budgets}">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span th:text="${@categoryLabels.label(b.budget.category)}"></span>
+                            <span><span th:text="${@money.format(b.spent)}"></span> / <span th:text="${@money.format(b.budget.limitAmount)}"></span></span>
+                        </div>
+                        <div class="progress" role="progressbar">
+                            <div class="progress-bar" th:classappend="'bg-' + ${b.level()}"
+                                 th:style="'width:' + ${b.percent() > 100 ? 100 : b.percent()} + '%'"
+                                 th:text="${b.percent()} + '%'"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between">
+                    <span th:text="#{dashboard.recent}"></span>
+                    <a th:href="@{/expenses}" class="small" th:text="#{common.all}"></a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <tbody>
+                        <tr th:if="${recent.isEmpty()}"><td class="text-muted" th:text="#{expense.empty}"></td></tr>
+                        <tr th:each="e : ${recent}">
+                            <td class="text-nowrap small text-muted" th:text="${#temporals.format(e.expenseDate, 'dd.MM')}"></td>
+                            <td><span th:replace="~{fragments/layout :: categoryBadge(${e.category})}"></span></td>
+                            <td class="small" th:text="${e.merchant ?: e.description}"></td>
+                            <td class="text-end text-nowrap fw-semibold" th:text="${@money.format(e.amount, e.currency)}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    const categoryData = /*[[${categoryChart}]]*/ {};
+    const monthData = /*[[${monthChart}]]*/ {};
+    App.doughnut('categoryChart', categoryData);
+    App.bar('monthChart', monthData, /*[[#{dashboard.spent}]]*/ 'Spent');
+</script>
+</body>
+</html>

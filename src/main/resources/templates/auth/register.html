@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{register.title})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h1 class="h4 mb-3 text-center" th:text="#{register.title}">Регистрация</h1>
+                    <form th:action="@{/register}" th:object="${form}" method="post" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label" th:text="#{field.name}">Имя</label>
+                            <input type="text" th:field="*{displayName}" class="form-control" th:errorclass="is-invalid" required>
+                            <div class="invalid-feedback" th:errors="*{displayName}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" th:text="#{field.email}">Email</label>
+                            <input type="email" th:field="*{email}" class="form-control" th:errorclass="is-invalid" required>
+                            <div class="invalid-feedback" th:errors="*{email}"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" th:text="#{field.password}">Пароль</label>
+                            <input type="password" th:field="*{password}" class="form-control" th:errorclass="is-invalid" required minlength="6">
+                            <div class="invalid-feedback" th:errors="*{password}"></div>
+                            <div class="form-text" th:text="#{register.passwordHint}"></div>
+                        </div>
+                        <button class="btn btn-primary w-100" type="submit" th:text="#{register.submit}">Зарегистрироваться</button>
+                    </form>
+                    <hr>
+                    <p class="text-center mb-0"><a th:href="@{/login}" th:text="#{register.haveAccount}"></a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

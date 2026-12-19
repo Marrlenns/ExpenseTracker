@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.reports})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+        <h1 class="h3 mb-0" th:text="#{nav.reports}">Отчёты</h1>
+        <form method="get" th:action="@{/reports}" class="d-flex flex-wrap gap-2 align-items-end">
+            <div>
+                <label class="form-label small mb-0" th:text="#{filter.from}"></label>
+                <input type="date" name="from" class="form-control form-control-sm" th:value="${from}">
+            </div>
+            <div>
+                <label class="form-label small mb-0" th:text="#{filter.to}"></label>
+                <input type="date" name="to" class="form-control form-control-sm" th:value="${to}">
+            </div>
+            <button class="btn btn-sm btn-primary" type="submit" th:text="#{filter.apply}"></button>
+            <div class="btn-group btn-group-sm">
+                <a class="btn btn-outline-success" th:href="@{/reports/export(from=${from}, to=${to}, format='xlsx')}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+                <a class="btn btn-outline-secondary" th:href="@{/reports/export(from=${from}, to=${to}, format='csv')}"><i class="bi bi-filetype-csv"></i> CSV</a>
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4"><div class="card stat-card"><div class="card-body">
+            <div class="text-muted small" th:text="#{report.total}"></div>
+            <div class="fs-4 fw-semibold" th:text="${@money.format(summary.total)}"></div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card stat-card"><div class="card-body">
+            <div class="text-muted small" th:text="#{dashboard.averagePerDay}"></div>
+            <div class="fs-4 fw-semibold" th:text="${@money.format(summary.averagePerDay)}"></div>
+        </div></div></div>
+        <div class="col-md-4"><div class="card stat-card"><div class="card-body">
+            <div class="text-muted small" th:text="#{dashboard.operations}"></div>
+            <div class="fs-4 fw-semibold" th:text="${summary.count}"></div>
+        </div></div></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header" th:text="#{dashboard.byCategory}"></div>
+                <div class="card-body">
+                    <canvas id="categoryChart" height="260" th:if="${!summary.byCategory.isEmpty()}"></canvas>
+                    <p class="text-muted mb-0" th:if="${summary.byCategory.isEmpty()}" th:text="#{common.noData}"></p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header" th:text="#{report.last12}"></div>
+                <div class="card-body"><canvas id="monthChart" height="260"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card">
+                <div class="card-header" th:text="#{dashboard.byCategory}"></div>
+                <table class="table mb-0 align-middle">
+                    <thead class="table-dark"><tr>
+                        <th th:text="#{expense.category}"></th>
+                        <th class="text-end" th:text="#{report.count}"></th>
+                        <th class="text-end" th:text="#{expense.amount}"></th>
+                        <th class="text-end">%</th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${summary.byCategory}">
+                        <td><span th:replace="~{fragments/layout :: categoryBadge(${c.category})}"></span></td>
+                        <td class="text-end" th:text="${c.count}"></td>
+                        <td class="text-end text-nowrap" th:text="${@money.format(c.amount)}"></td>
+                        <td class="text-end" th:text="${c.percent} + '%'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card">
+                <div class="card-header" th:text="#{report.topMerchants}"></div>
+                <table class="table mb-0">
+                    <tbody>
+                    <tr th:if="${summary.topMerchants.isEmpty()}"><td class="text-muted" th:text="#{common.noData}"></td></tr>
+                    <tr th:each="m : ${summary.topMerchants}">
+                        <td th:text="${m.merchant}"></td>
+                        <td class="text-end small text-muted" th:text="${m.count} + '×'"></td>
+                        <td class="text-end text-nowrap" th:text="${@money.format(m.amount)}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    App.doughnut('categoryChart', /*[[${categoryChart}]]*/ {});
+    App.bar('monthChart', /*[[${monthChart}]]*/ {}, /*[[#{dashboard.spent}]]*/ 'Spent');
+</script>
+</body>
+</html>

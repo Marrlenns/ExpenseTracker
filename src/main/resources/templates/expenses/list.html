@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.expenses})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="#{nav.expenses}">Расходы</h1>
+        <a class="btn btn-primary" th:href="@{/expenses/new}"><i class="bi bi-plus-lg"></i> <span th:text="#{expense.add}"></span></a>
+    </div>
+
+    <form class="card card-body mb-3" method="get" th:action="@{/expenses}" th:object="${filter}">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small" th:text="#{filter.from}"></label>
+                <input type="date" class="form-control form-control-sm" th:field="*{from}">
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small" th:text="#{filter.to}"></label>
+                <input type="date" class="form-control form-control-sm" th:field="*{to}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small" th:text="#{expense.category}"></label>
+                <select class="form-select form-select-sm" th:field="*{categoryId}">
+                    <option value="" th:text="#{common.all}"></option>
+                    <option th:each="c : ${categories}" th:value="${c.id}" th:text="${@categoryLabels.label(c)}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-1">
+                <label class="form-label small" th:text="#{filter.min}"></label>
+                <input type="number" step="0.01" class="form-control form-control-sm" th:field="*{minAmount}">
+            </div>
+            <div class="col-6 col-md-1">
+                <label class="form-label small" th:text="#{filter.max}"></label>
+                <input type="number" step="0.01" class="form-control form-control-sm" th:field="*{maxAmount}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small" th:text="#{filter.search}"></label>
+                <input type="text" class="form-control form-control-sm" th:field="*{q}" th:placeholder="#{filter.searchHint}">
+            </div>
+            <div class="col-md-2 d-flex gap-1">
+                <button class="btn btn-sm btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> <span th:text="#{filter.apply}"></span></button>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/expenses}" th:title="#{filter.reset}"><i class="bi bi-x-lg"></i></a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-dark">
+                <tr>
+                    <th th:text="#{expense.date}"></th>
+                    <th th:text="#{expense.category}"></th>
+                    <th th:text="#{expense.merchant}"></th>
+                    <th th:text="#{expense.description}"></th>
+                    <th class="text-end" th:text="#{expense.amount}"></th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${page.isEmpty()}"><td colspan="6" class="text-center text-muted py-4" th:text="#{expense.empty}"></td></tr>
+                <tr th:each="e : ${page.content}">
+                    <td class="text-nowrap" th:text="${#temporals.format(e.expenseDate, 'dd.MM.yyyy')}"></td>
+                    <td>
+                        <span th:replace="~{fragments/layout :: categoryBadge(${e.category})}"></span>
+                        <i class="bi bi-magic text-muted small" th:if="${e.categoryConfidence != null}" th:title="#{expense.autoCategory}"></i>
+                    </td>
+                    <td th:text="${e.merchant}"></td>
+                    <td class="small text-muted text-truncate" style="max-width: 280px" th:text="${e.description}"></td>
+                    <td class="text-end text-nowrap fw-semibold" th:text="${@money.format(e.amount, e.currency)}"></td>
+                    <td class="text-end text-nowrap">
+                        <a th:if="${e.receiptId != null}" class="btn btn-sm btn-link" th:href="@{/receipts/{id}(id=${e.receiptId})}" th:title="#{receipt.title}"><i class="bi bi-receipt"></i></a>
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/expenses/{id}/edit(id=${e.id})}"><i class="bi bi-pencil"></i></a>
+                        <form class="d-inline" th:action="@{/expenses/{id}/delete(id=${e.id})}" method="post" data-confirm th:attr="data-confirm=#{common.confirmDelete}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+                <tfoot th:if="${!page.isEmpty()}">
+                <tr class="table-dark">
+                    <th colspan="4" th:text="#{expense.pageTotal}"></th>
+                    <th class="text-end text-nowrap" th:text="${@money.format(pageTotal)}"></th>
+                    <th></th>
+                </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <nav class="mt-3" th:if="${page.totalPages > 1}">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${page.first} ? disabled">
+                <a class="page-link" th:href="@{/expenses(page=${page.number - 1}, from=${filter.from}, to=${filter.to}, categoryId=${filter.categoryId}, q=${filter.q}, minAmount=${filter.minAmount}, maxAmount=${filter.maxAmount})}">&laquo;</a>
+            </li>
+            <li class="page-item disabled"><span class="page-link" th:text="${page.number + 1} + ' / ' + ${page.totalPages}"></span></li>
+            <li class="page-item" th:classappend="${page.last} ? disabled">
+                <a class="page-link" th:href="@{/expenses(page=${page.number + 1}, from=${filter.from}, to=${filter.to}, categoryId=${filter.categoryId}, q=${filter.q}, minAmount=${filter.minAmount}, maxAmount=${filter.maxAmount})}">&raquo;</a>
+            </li>
+        </ul>
+    </nav>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

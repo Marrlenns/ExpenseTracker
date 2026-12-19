@@ -1,0 +1,16 @@
+# PostgreSQL для запуска с профилем postgres:
+#   docker compose up -d db
+#   затем запустите приложение с --spring.profiles.active=postgres
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: expense_tracker
+      POSTGRES_USER: expense
+      POSTGRES_PASSWORD: expense
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

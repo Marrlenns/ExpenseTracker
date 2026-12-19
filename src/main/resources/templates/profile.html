@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.profile})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+    <h1 class="h3 mb-3" th:text="#{nav.profile}">Профиль</h1>
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <form class="card card-body" th:action="@{/profile}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{field.email}"></label>
+                    <input type="email" class="form-control" th:value="${user.email}" disabled>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{field.name}"></label>
+                    <input type="text" name="displayName" class="form-control" th:value="${user.displayName}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{profile.currency}"></label>
+                    <select name="currency" class="form-select">
+                        <option th:each="c : ${currencies}" th:value="${c}" th:selected="${c == user.currency}"
+                                th:text="${c} + ' — ' + #{'currency.name.' + ${c}}"></option>
+                    </select>
+                    <div class="form-text" th:text="#{profile.currencyHint}"></div>
+                </div>
+                <button class="btn btn-primary" type="submit" th:text="#{common.save}"></button>
+            </form>
+        </div>
+        <div class="col-lg-6">
+            <form class="card card-body" th:action="@{/profile/password}" method="post">
+                <h2 class="h5" th:text="#{profile.changePassword}"></h2>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{profile.currentPassword}"></label>
+                    <input type="password" name="currentPassword" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" th:text="#{profile.newPassword}"></label>
+                    <input type="password" name="newPassword" class="form-control" required minlength="6">
+                </div>
+                <button class="btn btn-outline-primary" type="submit" th:text="#{profile.changePassword}"></button>
+            </form>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-1">
+        <div class="col-lg-6" id="telegram">
+            <div class="card card-body h-100">
+                <h2 class="h5"><i class="bi bi-telegram"></i> Telegram</h2>
+                <div th:if="${!telegramBot.enabled}" class="small text-muted" th:utext="#{telegram.disabledHint}"></div>
+                <th:block th:if="${telegramBot.enabled}">
+                    <div th:if="${telegramBot.lastError != null}" class="alert alert-warning small py-2" th:text="#{telegram.connectionError(${telegramBot.lastError})}"></div>
+                    <th:block th:if="${user.telegramChatId != null}">
+                        <p class="text-success mb-2"><i class="bi bi-check-circle"></i> <span th:text="#{telegram.linked}"></span></p>
+                        <p class="small text-muted" th:utext="#{telegram.usage}"></p>
+                        <form th:action="@{/profile/telegram/unlink}" method="post">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" th:text="#{telegram.unlink}"></button>
+                        </form>
+                    </th:block>
+                    <th:block th:if="${user.telegramChatId == null}">
+                        <p class="small text-muted" th:text="#{telegram.linkHint}"></p>
+                        <div th:if="${telegramCode != null}" class="mb-3">
+                            <a th:if="${telegramLink != null}" class="btn btn-primary" th:href="${telegramLink}" target="_blank">
+                                <i class="bi bi-telegram"></i> <span th:text="#{telegram.openBot(${telegramBot.username})}"></span>
+                            </a>
+                            <div class="small mt-2"><span th:text="#{telegram.orSend}"></span> <code th:text="'/start ' + ${telegramCode}"></code></div>
+                            <div class="small text-muted" th:text="#{telegram.codeTtl}"></div>
+                        </div>
+                        <form th:action="@{/profile/telegram/link}" method="post">
+                            <button class="btn" th:classappend="${telegramCode == null} ? 'btn-primary' : 'btn-outline-secondary btn-sm'" type="submit"
+                                    th:text="${telegramCode == null} ? #{telegram.connect} : #{telegram.newCode}"></button>
+                        </form>
+                    </th:block>
+                </th:block>
+            </div>
+        </div>
+        <div class="col-lg-6" id="notifications">
+            <form class="card card-body h-100" th:action="@{/profile/notifications}" method="post">
+                <h2 class="h5"><i class="bi bi-bell"></i> <span th:text="#{nav.notifications}"></span></h2>
+                <p class="small text-muted" th:text="#{profile.notificationsHint}"></p>
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" name="notifyTelegram" value="true" id="notifyTelegram" th:checked="${user.notifyTelegram}">
+                    <label class="form-check-label" for="notifyTelegram" th:text="#{profile.notifyTelegram}"></label>
+                    <div class="small text-muted" th:if="${user.telegramChatId == null}" th:text="#{profile.telegramNotLinked}"></div>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" name="notifyEmail" value="true" id="notifyEmail" th:checked="${user.notifyEmail}">
+                    <label class="form-check-label" for="notifyEmail" th:text="#{profile.notifyEmail(${user.email})}"></label>
+                    <div class="small text-muted" th:if="${!emailConfigured}" th:text="#{profile.emailNotConfigured}"></div>
+                </div>
+                <div><button class="btn btn-outline-primary" type="submit" th:text="#{common.save}"></button></div>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

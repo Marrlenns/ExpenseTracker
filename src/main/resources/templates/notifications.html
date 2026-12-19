@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.notifications})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0" th:text="#{nav.notifications}">Уведомления</h1>
+        <form th:action="@{/notifications/read}" method="post" th:if="${unreadNotifications > 0}">
+            <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-check2-all"></i> <span th:text="#{notification.markAllRead}"></span></button>
+        </form>
+    </div>
+    <div class="card">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item text-muted py-4 text-center" th:if="${page.isEmpty()}" th:text="#{notification.empty}"></li>
+            <li class="list-group-item d-flex gap-3 align-items-start" th:each="n : ${page.content}">
+                <i class="fs-4" th:classappend="${n.type.name() == 'BUDGET_EXCEEDED'} ? 'bi bi-exclamation-octagon text-danger' : (${n.type.name() == 'BUDGET_WARNING'} ? 'bi bi-exclamation-triangle text-warning' : 'bi bi-arrow-repeat text-info')"></i>
+                <div class="flex-fill">
+                    <div th:classappend="${!n.read} ? 'fw-semibold'" th:text="${#messages.msgWithParams(n.messageKey, n.args())}"></div>
+                    <small class="text-muted" th:text="${#temporals.format(n.createdAt, 'dd.MM.yyyy HH:mm')}"></small>
+                </div>
+                <a th:if="${n.link != null}" class="btn btn-sm btn-outline-primary" th:href="@{${n.link}}" th:text="#{common.open}"></a>
+                <span th:if="${!n.read}" class="badge bg-primary" th:text="#{notification.new}"></span>
+            </li>
+        </ul>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

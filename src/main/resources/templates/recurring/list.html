@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(#{nav.recurring})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h1 class="h3 mb-0" th:text="#{nav.recurring}">Регулярные платежи</h1>
+        <span class="text-muted"><span th:text="#{recurring.monthlyTotal}"></span>: <strong th:text="${@money.format(monthlyTotal)}"></strong></span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-dark">
+                        <tr>
+                            <th th:text="#{recurring.name}"></th>
+                            <th th:text="#{expense.category}"></th>
+                            <th th:text="#{recurring.nextDate}"></th>
+                            <th class="text-end" th:text="#{expense.amount}"></th>
+                            <th></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${payments.isEmpty()}"><td colspan="5" class="text-center text-muted py-4" th:text="#{recurring.empty}"></td></tr>
+                        <tr th:each="p : ${payments}" th:classappend="${!p.active} ? 'opacity-50'">
+                            <td>
+                                <div th:text="${p.name}"></div>
+                                <small class="text-muted" th:if="${p.merchant != null}" th:text="${p.merchant}"></small>
+                            </td>
+                            <td><span th:replace="~{fragments/layout :: categoryBadge(${p.category})}"></span></td>
+                            <td class="text-nowrap">
+                                <span th:if="${p.active}" th:text="${#temporals.format(p.nextDate, 'dd.MM.yyyy')}"></span>
+                                <span th:unless="${p.active}" class="badge text-bg-secondary" th:text="#{recurring.paused}"></span>
+                                <div class="small text-muted" th:text="#{'recurring.frequency.' + ${p.frequency}}"></div>
+                                <div class="small text-muted" th:if="${p.endDate != null}" th:text="#{recurring.until(${#temporals.format(p.endDate, 'dd.MM.yyyy')})}"></div>
+                            </td>
+                            <td class="text-end text-nowrap fw-semibold" th:text="${@money.format(p.amount)}"></td>
+                            <td class="text-end text-nowrap">
+                                <form class="d-inline" th:action="@{/recurring/{id}/toggle(id=${p.id})}" method="post">
+                                    <button class="btn btn-sm btn-outline-secondary" type="submit" th:title="${p.active} ? #{recurring.pause} : #{recurring.resume}">
+                                        <i th:class="${p.active} ? 'bi bi-pause' : 'bi bi-play'"></i>
+                                    </button>
+                                </form>
+                                <a class="btn btn-sm btn-outline-secondary" th:href="@{/recurring/{id}/edit(id=${p.id})}"><i class="bi bi-pencil"></i></a>
+                                <form class="d-inline" th:action="@{/recurring/{id}/delete(id=${p.id})}" method="post" th:attr="data-confirm=#{common.confirmDelete}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <p class="small text-muted mt-2" th:text="#{recurring.hint}"></p>
+        </div>
+
+        <div class="col-lg-4">
+            <form class="card" th:object="${form}" method="post"
+                  th:action="${editId == null} ? @{/recurring} : @{/recurring/{id}(id=${editId})}">
+                <div class="card-header" th:text="${editId == null} ? #{recurring.add} : #{recurring.edit}"></div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="form-label small" th:text="#{recurring.name}"></label>
+                        <input type="text" class="form-control" th:field="*{name}" th:errorclass="is-invalid" th:placeholder="#{recurring.namePlaceholder}" required>
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <label class="form-label small" th:text="#{expense.amount}"></label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" th:field="*{amount}" th:errorclass="is-invalid" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" th:text="#{recurring.frequency}"></label>
+                            <select class="form-select" th:field="*{frequency}">
+                                <option th:each="f : ${frequencies}" th:value="${f}" th:text="#{'recurring.frequency.' + ${f}}"></option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" th:text="#{expense.category}"></label>
+                        <select class="form-select" th:field="*{categoryId}">
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${@categoryLabels.label(c)}"></option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small" th:text="#{expense.merchant}"></label>
+                        <input type="text" class="form-control" th:field="*{merchant}">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small" th:text="${editId == null} ? #{recurring.startDate} : #{recurring.nextDate}"></label>
+                            <input type="date" class="form-control" th:field="*{startDate}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" th:text="#{recurring.endDate}"></label>
+                            <input type="date" class="form-control" th:field="*{endDate}">
+                        </div>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary flex-fill" type="submit" th:text="#{common.save}"></button>
+                        <a th:if="${editId != null}" class="btn btn-outline-secondary" th:href="@{/recurring}" th:text="#{common.cancel}"></a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

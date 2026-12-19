@@ -1,0 +1,88 @@
+# Основные настройки. По умолчанию используется встроенная база H2 (файл ./data),
+# поэтому проект запускается без установки базы данных.
+# Для PostgreSQL запустите с профилем postgres (см. application-postgres.yml и README.md).
+
+server:
+  port: 8080
+
+spring:
+  application:
+    name: expense-tracker
+  datasource:
+    url: jdbc:h2:file:./data/expense-tracker;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    open-in-view: true
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 20MB
+  messages:
+    basename: messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  thymeleaf:
+    cache: false
+  mvc:
+    problemdetails:
+      enabled: true
+  # Почта для уведомлений. Раскомментируйте и заполните, чтобы включить (пример для Gmail — в README):
+  # mail:
+  #   host: smtp.gmail.com
+  #   port: 587
+  #   username: your@gmail.com
+  #   password: пароль-приложения
+  #   properties:
+  #     mail.smtp.auth: true
+  #     mail.smtp.starttls.enable: true
+
+app:
+  # Папка для загруженных фото чеков
+  storage-dir: ./data/uploads
+  default-currency: KGS
+  # Демо-пользователь demo@example.com / demo123 с расходами за 3 месяца
+  demo-data: true
+  ocr:
+    enabled: true
+    # Модели Tesseract лежат в папке tessdata в корне проекта
+    tessdata-path: ./tessdata
+    language: rus+eng
+    engine: auto
+    tesseract-path: ${TESSERACT_PATH:}
+  # Адрес приложения для ссылок в Telegram и письмах (необязательно), например https://money.example.kg
+  base-url: ${APP_BASE_URL:}
+  telegram:
+    # Создайте бота у @BotFather, вставьте токен и поставьте enabled: true
+    enabled: true
+    bot-token: 9117297722:AAH7W4eQet8V15HrXwq05FeCpt7bxrrowCQ
+  mail:
+    from: ${MAIL_FROM:}
+  recurring:
+    # Когда создавать расходы по регулярным платежам (каждый день в 00:05)
+    cron: "0 5 0 * * *"
+  jwt:
+    # Для продакшена задайте свой секрет через переменную окружения APP_JWT_SECRET
+    secret: ${APP_JWT_SECRET:change-me-this-is-a-dev-secret-key-1234567890}
+    ttl: 24h
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  packages-to-scan: ru.expensetracker
+  paths-to-match: /api/**
+
+logging:
+  level:
+    ru.expensetracker: INFO

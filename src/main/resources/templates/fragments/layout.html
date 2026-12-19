@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' — ' + #{app.name}">Трекер расходов</title>
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/webjars/bootstrap-icons/1.13.2/font/bootstrap-icons.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<nav th:fragment="navbar" class="navbar navbar-expand-xl app-navbar mb-0" data-bs-theme="dark">
+    <div class="container">
+        <a class="navbar-brand fw-semibold" th:href="@{/}"><i class="bi bi-wallet2 me-1"></i><span th:text="#{app.name}">Трекер расходов</span></a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="mainNav">
+            <ul class="navbar-nav me-auto" th:if="${currentUserName != null}">
+                <li class="nav-item"><a class="nav-link" th:classappend="${currentPath == '/'} ? active" th:href="@{/}"><i class="bi bi-speedometer2"></i> <span th:text="#{nav.dashboard}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/expenses')} ? active" th:href="@{/expenses}"><i class="bi bi-list-ul"></i> <span th:text="#{nav.expenses}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/receipts')} ? active" th:href="@{/receipts}"><i class="bi bi-receipt"></i> <span th:text="#{nav.receipts}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/categories')} ? active" th:href="@{/categories}"><i class="bi bi-tags"></i> <span th:text="#{nav.categories}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/recurring')} ? active" th:href="@{/recurring}"><i class="bi bi-arrow-repeat"></i> <span th:text="#{nav.recurring}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/budgets')} ? active" th:href="@{/budgets}"><i class="bi bi-piggy-bank"></i> <span th:text="#{nav.budgets}"></span></a></li>
+                <li class="nav-item"><a class="nav-link" th:classappend="${#strings.startsWith(currentPath, '/reports')} ? active" th:href="@{/reports}"><i class="bi bi-bar-chart"></i> <span th:text="#{nav.reports}"></span></a></li>
+            </ul>
+            <ul class="navbar-nav ms-auto align-items-xl-center">
+                <li class="nav-item">
+                    <div class="btn-group btn-group-sm me-xl-3 my-2 my-xl-0" role="group">
+                        <a class="btn btn-outline-light" th:classappend="${#locale.language == 'ru'} ? active" th:href="@{''(lang='ru')}">RU</a>
+                        <a class="btn btn-outline-light" th:classappend="${#locale.language == 'en'} ? active" th:href="@{''(lang='en')}">EN</a>
+                    </div>
+                </li>
+                <li class="nav-item me-xl-2" th:if="${currentUserName != null}">
+                    <a class="nav-link position-relative" th:href="@{/notifications}" th:title="#{nav.notifications}">
+                        <i class="bi bi-bell fs-5"></i>
+                        <span th:if="${unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                              th:text="${unreadNotifications > 99 ? '99+' : unreadNotifications}"></span>
+                    </a>
+                </li>
+                <li class="nav-item dropdown" th:if="${currentUserName != null}">
+                    <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown"><i class="bi bi-person-circle"></i> <span th:text="${currentUserName}"></span></a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-gear"></i> <span th:text="#{nav.profile}"></span></a></li>
+                        <li><a class="dropdown-item" th:href="@{/swagger-ui.html}" target="_blank"><i class="bi bi-braces"></i> <span th:text="#{nav.api}"></span></a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form th:action="@{/logout}" method="post">
+                                <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right"></i> <span th:text="#{nav.logout}"></span></button>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div th:fragment="alerts">
+    <div class="alert alert-success alert-dismissible fade show" th:if="${success != null}">
+        <span th:text="${#messages.msg(success, successArg)}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show" th:if="${error != null}">
+        <span th:text="${#messages.msg(error)}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show" th:if="${errorText != null}">
+        <span th:text="${errorText}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/webjars/chart.js/4.6.3/dist/chart.umd.min.js}"></script>
+    <script th:src="@{/js/app.js}"></script>
+</th:block>
+
+<span th:fragment="categoryBadge(category)" class="badge category-badge"
+      th:style="'background-color:' + ${category.color}">
+    <i th:class="'bi bi-' + ${category.icon}"></i> <span th:text="${@categoryLabels.label(category)}"></span>
+</span>
+
+<span th:fragment="statusBadge(status)" class="badge"
+                  th:classappend="${status.name() == 'CONFIRMED'} ? 'text-bg-success' : (${status.name() == 'FAILED'} ? 'text-bg-danger' : (${status.name() == 'RECOGNIZED'} ? 'text-bg-primary' : 'text-bg-secondary'))"
+                  th:text="#{'receipt.status.' + ${status.name()}}"></span>
+
+</body>
+</html>

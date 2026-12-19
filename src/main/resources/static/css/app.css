@@ -1,0 +1,59 @@
+/* Тёмная тема. Основные цвета задаются переменными — меняйте их здесь. */
+:root, [data-bs-theme="dark"] {
+    --app-bg: #0f1420;            /* фон страницы */
+    --app-surface: #1a2130;       /* карточки, таблицы */
+    --app-surface-2: #222b3d;     /* заголовки карточек, поля ввода */
+    --app-border: #2c3648;
+    --app-text: #e3e8f2;
+    --app-muted: #8b96ab;
+    --app-accent: #4f8cff;        /* основной акцент (кнопки, графики) */
+    --app-navbar: #121826;
+
+    --bs-body-bg: var(--app-bg);
+    --bs-body-color: var(--app-text);
+    --bs-secondary-color: var(--app-muted);
+    --bs-border-color: var(--app-border);
+    --bs-tertiary-bg: var(--app-surface-2);
+    --bs-primary: var(--app-accent);
+    --bs-primary-rgb: 79, 140, 255;
+    --bs-link-color: #7aa7ff;
+    --bs-link-color-rgb: 122, 167, 255;
+    --bs-link-hover-color: #a3c2ff;
+}
+
+body { background-color: var(--app-bg); color: var(--app-text); }
+
+.app-navbar { background-color: var(--app-navbar); border-bottom: 1px solid var(--app-border); }
+.app-navbar .nav-link { white-space: nowrap; }
+@media (min-width: 1200px) { .app-navbar .navbar-nav .nav-link { padding-left: .55rem; padding-right: .55rem; } }
+/* на ноутбуках прячем иконки меню, чтобы всё поместилось в одну строку */
+@media (min-width: 1200px) and (max-width: 1399.98px) { .app-navbar .navbar-nav.me-auto .nav-link i { display: none; } }
+.app-navbar .nav-link.active { color: #fff; border-bottom: 2px solid var(--app-accent); }
+
+.btn-primary { --bs-btn-bg: var(--app-accent); --bs-btn-border-color: var(--app-accent);
+    --bs-btn-hover-bg: #3a78ec; --bs-btn-hover-border-color: #3a78ec; --bs-btn-active-bg: #2f6ad8; }
+.btn-outline-primary { --bs-btn-color: var(--app-accent); --bs-btn-border-color: var(--app-accent);
+    --bs-btn-hover-bg: var(--app-accent); --bs-btn-hover-border-color: var(--app-accent); }
+
+.card { background-color: var(--app-surface); border: 1px solid var(--app-border); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+.card-header, .card-footer { background-color: var(--app-surface-2); border-color: var(--app-border); font-weight: 600; }
+.list-group-item { background-color: var(--app-surface); border-color: var(--app-border); }
+.table { --bs-table-bg: var(--app-surface); --bs-table-border-color: var(--app-border); --bs-table-hover-bg: #263047; }
+.table-dark { --bs-table-bg: var(--app-surface-2); }
+.form-control, .form-select { background-color: var(--app-surface-2); border-color: var(--app-border); color: var(--app-text); }
+.form-control:disabled, .form-select:disabled { background-color: #171d2a; }
+.form-control:focus, .form-select:focus { border-color: var(--app-accent); box-shadow: 0 0 0 .2rem rgba(79, 140, 255, .25); }
+input[type="date"], input[type="month"] { color-scheme: dark; }
+.accordion { --bs-accordion-bg: var(--app-surface); --bs-accordion-border-color: var(--app-border); }
+.progress { height: 1.1rem; background-color: var(--app-surface-2); }
+
+.stat-card .fs-4 { color: #fff; }
+.category-badge { font-weight: 500; color: #fff; }
+.upload-zone {
+    border: 2px dashed #3a4762; border-radius: .75rem; padding: 2rem; text-align: center;
+    background: #151b28; transition: background .2s, border-color .2s;
+}
+.upload-zone.dragover { background: #1c2740; border-color: var(--app-accent); }
+.receipt-image img { max-height: 70vh; }
+.raw-text { white-space: pre-wrap; max-height: 300px; overflow: auto; color: var(--app-muted); }
+.system-rules .badge { font-weight: 400; }

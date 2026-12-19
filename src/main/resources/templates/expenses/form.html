@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}" data-bs-theme="dark">
+<head th:replace="~{fragments/layout :: head(${expenseId == null} ? #{expense.add} : #{expense.edit})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+<main class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <h1 class="h3 mb-3" th:text="${expenseId == null} ? #{expense.add} : #{expense.edit}"></h1>
+            <form class="card card-body" th:object="${form}" method="post"
+                  th:action="${expenseId == null} ? @{/expenses} : @{/expenses/{id}(id=${expenseId})}">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" th:text="#{expense.amount}"></label>
+                        <input type="number" step="0.01" min="0.01" class="form-control" th:field="*{amount}" th:errorclass="is-invalid" required autofocus>
+                        <div class="invalid-feedback" th:errors="*{amount}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" th:text="#{expense.date}"></label>
+                        <input type="date" class="form-control" th:field="*{expenseDate}" th:errorclass="is-invalid" required>
+                        <div class="invalid-feedback" th:errors="*{expenseDate}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" th:text="#{expense.merchant}"></label>
+                        <input type="text" class="form-control" th:field="*{merchant}" maxlength="255">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" th:text="#{expense.category}"></label>
+                        <select class="form-select" th:field="*{categoryId}">
+                            <option value="" th:text="#{expense.categoryAuto}"></option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${@categoryLabels.label(c)}"></option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" th:text="#{expense.description}"></label>
+                        <textarea class="form-control" rows="2" th:field="*{description}" maxlength="500"></textarea>
+                        <div class="form-text" th:text="#{expense.descriptionHint}"></div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-4">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> <span th:text="#{common.save}"></span></button>
+                    <a class="btn btn-outline-secondary" th:href="@{/expenses}" th:text="#{common.cancel}"></a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
