@@ -62,8 +62,9 @@ public class ProfileController {
     @PostMapping("/notifications")
     public String notificationSettings(@RequestParam(defaultValue = "false") boolean notifyTelegram,
                                        @RequestParam(defaultValue = "false") boolean notifyEmail,
+                                       @RequestParam(defaultValue = "false") boolean autoConfirmReceipts,
                                        RedirectAttributes redirect) {
-        userService.updateNotifications(currentUser.id(), notifyTelegram, notifyEmail);
+        userService.updateSettings(currentUser.id(), notifyTelegram, notifyEmail, autoConfirmReceipts);
         redirect.addFlashAttribute("success", "profile.saved");
         return "redirect:/profile#notifications";
     }

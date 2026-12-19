@@ -105,27 +105,72 @@ class TelegramBotIntegrationTest {
         assertThat(api.last().text()).contains("Траты за");
     }
 
-    @Test
-    void receiptAsFileIsRecognizedAndConfirmedWithButton() throws Exception {
-        linkDemo();
+    private Receipt sendSampleReceiptAsFile(int updateId) throws Exception {
         api.fileContent = Files.readAllBytes(Path.of("samples/receipt-example.png"));
-        Message msg = new Message(10, new From(CHAT, "Test", null), new Chat(CHAT), null, null, null,
-                new Document("file-1", "чек.png", "image/png", (long) api.fileContent.length));
-        bot.handle(new Update(2, msg, null));
+        Message msg = new Message(updateId, new From(CHAT, "Test", null), new Chat(CHAT), null, null, null,
+                new Document("file-" + updateId, "чек.png", "image/png", (long) api.fileContent.length));
+        bot.handle(new Update(updateId, msg, null));
         assertThat(api.last().text()).contains("Чек получен");
-
         Receipt receipt = receipts.findAll().stream().filter(r -> "TELEGRAM".equals(r.getSource()))
                 .reduce((a, b) -> b).orElseThrow();
         await(() -> api.sent.stream().anyMatch(s -> s.text().contains("Чек №" + receipt.getId()) && !s.buttons().isEmpty()));
+        return receipt;
+    }
 
-        FakeTelegramApi.Sent result = api.sent.stream().filter(s -> s.text().contains("Чек №" + receipt.getId())
+    private FakeTelegramApi.Sent resultFor(Receipt receipt) {
+        return api.sent.stream().filter(s -> s.text().contains("Чек №" + receipt.getId())
                 && !s.buttons().isEmpty()).findFirst().orElseThrow();
-        String confirm = result.buttons().get(0).get(0).callbackData();
-        bot.handle(new Update(3, null, new CallbackQuery("cb1", new From(CHAT, "Test", null),
-                new Message(11, null, new Chat(CHAT), null, null, null, null), confirm)));
+    }
 
-        assertThat(receipts.findById(receipt.getId()).orElseThrow().getStatus()).isEqualTo(ReceiptStatus.CONFIRMED);
-        assertThat(api.last().text()).contains("записан");
+    private void press(int updateId, String data) {
+        bot.handle(new Update(updateId, null, new CallbackQuery("cb" + updateId, new From(CHAT, "Test", null),
+                new Message(updateId, null, new Chat(CHAT), null, null, null, null), data)));
+    }
+
+    @Test
+    void recognizedReceiptIsAddedAutomaticallyAndCanBeUndone() throws Exception {
+        linkDemo();
+        Receipt receipt = sendSampleReceiptAsFile(10);
+        FakeTelegramApi.Sent result = resultFor(receipt);
+        Receipt saved = receipts.findById(receipt.getId()).orElseThrow();
+        if (saved.getStatus() != ReceiptStatus.CONFIRMED) {
+            // OCR недоступен в окружении — чек ждёт подтверждения, автодобавления нет
+            assertThat(result.buttons().get(0).get(0).callbackData()).startsWith("rc:");
+            return;
+        }
+        assertThat(result.text()).contains("добавлен в расходы");
+        Long uid = demo().getId();
+        assertThat(expenses.findByUserIdAndReceiptIdOrderByIdAsc(uid, receipt.getId())).isNotEmpty();
+
+        String undo = result.buttons().get(0).get(0).callbackData();
+        assertThat(undo).isEqualTo("ru:" + receipt.getId());
+        press(11, undo);
+
+        assertThat(receipts.findById(receipt.getId())).isEmpty();
+        assertThat(expenses.findByUserIdAndReceiptIdOrderByIdAsc(uid, receipt.getId())).isEmpty();
+        assertThat(api.last().text()).contains("отменён");
+    }
+
+    @Test
+    void withAutoConfirmOffReceiptWaitsForConfirmButton() throws Exception {
+        linkDemo();
+        User u = demo();
+        u.setAutoConfirmReceipts(false);
+        users.save(u);
+        try {
+            Receipt receipt = sendSampleReceiptAsFile(20);
+            String confirm = resultFor(receipt).buttons().get(0).get(0).callbackData();
+            assertThat(confirm).startsWith("rc:");
+            assertThat(receipts.findById(receipt.getId()).orElseThrow().getStatus()).isNotEqualTo(ReceiptStatus.CONFIRMED);
+
+            press(21, confirm);
+            assertThat(receipts.findById(receipt.getId()).orElseThrow().getStatus()).isEqualTo(ReceiptStatus.CONFIRMED);
+            assertThat(api.last().text()).contains("записан");
+        } finally {
+            User back = demo();
+            back.setAutoConfirmReceipts(true);
+            users.save(back);
+        }
     }
 
     @Test

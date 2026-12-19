@@ -51,10 +51,11 @@ public class UserService {
     }
 
     @Transactional
-    public User updateNotifications(Long id, boolean notifyTelegram, boolean notifyEmail) {
+    public User updateSettings(Long id, boolean notifyTelegram, boolean notifyEmail, boolean autoConfirmReceipts) {
         User user = get(id);
         user.setNotifyTelegram(notifyTelegram);
         user.setNotifyEmail(notifyEmail);
+        user.setAutoConfirmReceipts(autoConfirmReceipts);
         return user;
     }
 

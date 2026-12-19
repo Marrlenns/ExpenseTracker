@@ -10,6 +10,9 @@ import ru.expensetracker.category.Category;
 import ru.expensetracker.category.CategoryService;
 import ru.expensetracker.common.NotFoundException;
 import ru.expensetracker.expense.Expense;
+import ru.expensetracker.expense.ExpenseRepository;
+import ru.expensetracker.user.User;
+import ru.expensetracker.user.UserRepository;
 import ru.expensetracker.expense.ExpenseService;
 import ru.expensetracker.receipt.storage.FileStorageService;
 
@@ -31,9 +34,14 @@ public class ReceiptService {
     private final CategoryService categoryService;
     private final ExpenseService expenseService;
     private final ApplicationEventPublisher events;
+    private final ExpenseRepository expenses;
+    private final UserRepository users;
 
     public ReceiptService(ReceiptRepository receipts, FileStorageService storage, CategoryService categoryService,
-                          ExpenseService expenseService, ApplicationEventPublisher events) {
+                          ExpenseService expenseService, ApplicationEventPublisher events,
+                          ExpenseRepository expenses, UserRepository users) {
+        this.expenses = expenses;
+        this.users = users;
         this.receipts = receipts;
         this.storage = storage;
         this.categoryService = categoryService;
@@ -174,6 +182,48 @@ public class ReceiptService {
         }
         r.setStatus(ReceiptStatus.CONFIRMED);
         return created;
+    }
+
+    /**
+     * Автоматически записать чек в расходы сразу после распознавания — если пользователь это включил
+     * и распознавание надёжное: OCR сработал без ошибок и найдена сумма.
+     * Если позиции относятся к разным категориям, чек делится по категориям.
+     *
+     * @return созданные расходы (пусто — чек ждёт проверки пользователем)
+     */
+    @Transactional
+    public List<Expense> autoConfirmIfPossible(Long receiptId) {
+        Receipt r = receipts.findById(receiptId).orElse(null);
+        if (r == null || r.getStatus() != ReceiptStatus.RECOGNIZED || r.getErrorMessage() != null) {
+            return List.of();
+        }
+        boolean auto = users.findById(r.getUserId()).map(User::isAutoConfirmReceipts).orElse(false);
+        boolean hasTotal = r.getTotalAmount() != null && r.getTotalAmount().signum() > 0;
+        boolean hasItems = r.getItems().stream().anyMatch(i -> i.getTotal() != null && i.getTotal().signum() > 0);
+        if (!auto || (!hasTotal && !hasItems)) {
+            return List.of();
+        }
+        return confirm(r.getUserId(), r.getId(), ReceiptReviewForm.of(r));
+    }
+
+    /** Расходы, созданные из чека. */
+    @Transactional(readOnly = true)
+    public List<Expense> expensesOf(Long userId, Long receiptId) {
+        return expenses.findByUserIdAndReceiptIdOrderByIdAsc(userId, receiptId);
+    }
+
+    /** Отменить запись: удалить расходы чека и вернуть его на проверку (чтобы исправить и записать заново). */
+    @Transactional
+    public Receipt unconfirm(Long userId, Long id) {
+        Receipt r = get(userId, id);
+        if (r.getStatus() != ReceiptStatus.CONFIRMED) {
+            return r;
+        }
+        for (Expense e : expensesOf(userId, id)) {
+            expenseService.delete(userId, e.getId());
+        }
+        r.setStatus(ReceiptStatus.RECOGNIZED);
+        return r;
     }
 
     @Transactional

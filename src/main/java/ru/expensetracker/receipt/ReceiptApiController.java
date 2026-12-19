@@ -90,6 +90,12 @@ public class ReceiptApiController {
         return new ConfirmResponse(id, ids);
     }
 
+    @Operation(summary = "Отменить запись чека: удалить его расходы и вернуть на проверку")
+    @PostMapping("/{id}/unconfirm")
+    public ReceiptDto unconfirm(@PathVariable Long id) {
+        return toDto(receiptService.unconfirm(currentUser.id(), id));
+    }
+
     @PostMapping("/{id}/reprocess")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void reprocess(@PathVariable Long id) {

@@ -52,11 +52,14 @@ public class ReceiptProcessor {
     private final CategorizationService categorization;
     private final TransactionTemplate tx;
     private final ApplicationEventPublisher events;
+    private final ReceiptService receiptService;
 
     public ReceiptProcessor(ReceiptRepository receipts, FileStorageService storage, QrReceiptDecoder qrDecoder,
                             OcrService ocr, ReceiptTextParser parser, CategorizationService categorization,
-                            PlatformTransactionManager transactionManager, ApplicationEventPublisher events) {
+                            PlatformTransactionManager transactionManager, ApplicationEventPublisher events,
+                            ReceiptService receiptService) {
         this.events = events;
+        this.receiptService = receiptService;
         this.receipts = receipts;
         this.storage = storage;
         this.qrDecoder = qrDecoder;
@@ -88,6 +91,10 @@ public class ReceiptProcessor {
             Result result = recognize(snapshot);
             tx.executeWithoutResult(s -> receipts.findById(receiptId).ifPresent(r -> apply(r, result)));
             log.info("Чек {} обработан: статус {}, позиций {}", receiptId, result.status, result.items.size());
+            int created = receiptService.autoConfirmIfPossible(receiptId).size();
+            if (created > 0) {
+                log.info("Чек {} автоматически добавлен в расходы ({} шт.)", receiptId, created);
+            }
         } catch (Exception e) {
             log.error("Ошибка обработки чека {}", receiptId, e);
             tx.executeWithoutResult(s -> receipts.findById(receiptId).ifPresent(r -> {

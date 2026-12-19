@@ -89,6 +89,13 @@
                     <label class="form-check-label" for="notifyEmail" th:text="#{profile.notifyEmail(${user.email})}"></label>
                     <div class="small text-muted" th:if="${!emailConfigured}" th:text="#{profile.emailNotConfigured}"></div>
                 </div>
+                <hr>
+                <h2 class="h6"><i class="bi bi-receipt"></i> <span th:text="#{profile.receiptsSection}"></span></h2>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" name="autoConfirmReceipts" value="true" id="autoConfirmReceipts" th:checked="${user.autoConfirmReceipts}">
+                    <label class="form-check-label" for="autoConfirmReceipts" th:text="#{profile.autoConfirmReceipts}"></label>
+                    <div class="small text-muted" th:text="#{profile.autoConfirmReceiptsHint}"></div>
+                </div>
                 <div><button class="btn btn-outline-primary" type="submit" th:text="#{common.save}"></button></div>
             </form>
         </div>

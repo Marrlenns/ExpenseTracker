@@ -233,6 +233,13 @@ public class TelegramBotService {
                     api.editMessage(chatId, messageId, sb.toString());
                     api.answerCallback(cb.id(), "Записано");
                 }
+                case "ru" -> { // отменить автоматическую запись чека и удалить его
+                    Long receiptId = Long.parseLong(parts[1]);
+                    receiptService.unconfirm(userId, receiptId);
+                    receiptService.delete(userId, receiptId);
+                    api.editMessage(chatId, messageId, "↩️ Чек №" + receiptId + " отменён, расходы удалены");
+                    api.answerCallback(cb.id(), null);
+                }
                 case "rd" -> { // удалить чек
                     receiptService.delete(userId, Long.parseLong(parts[1]));
                     api.editMessage(chatId, messageId, "🗑 Чек удалён");
@@ -263,6 +270,10 @@ public class TelegramBotService {
                     List.of(List.of(new Button("🗑 Удалить", "rd:" + r.getId()))));
             return;
         }
+        if (r.getStatus() == ReceiptStatus.CONFIRMED) {
+            sendAutoConfirmed(user, r, link);
+            return;
+        }
         StringBuilder sb = new StringBuilder("🧾 <b>Чек №" + r.getId() + " распознан</b>\n");
         if (r.getMerchant() != null) sb.append("Магазин: ").append(escape(r.getMerchant())).append('\n');
         if (r.getPurchaseDate() != null) sb.append("Дата: ").append(r.getPurchaseDate().format(DATE)).append('\n');
@@ -288,12 +299,28 @@ public class TelegramBotService {
         api.sendMessage(chatId, sb.toString(), buttons);
     }
 
+    /** Чек уже добавлен в расходы автоматически — сообщаем итог и даём отменить. */
+    private void sendAutoConfirmed(User user, Receipt r, String link) {
+        String currency = user.getCurrency();
+        StringBuilder sb = new StringBuilder("✅ <b>Чек №" + r.getId() + " добавлен в расходы</b>\n");
+        if (r.getMerchant() != null) sb.append("Магазин: ").append(escape(r.getMerchant())).append('\n');
+        if (r.getPurchaseDate() != null) sb.append("Дата: ").append(r.getPurchaseDate().format(DATE)).append('\n');
+        sb.append('\n');
+        for (Expense e : receiptService.expensesOf(user.getId(), r.getId())) {
+            sb.append("• ").append(escape(labels.label(e.getCategory(), RU))).append(" — ")
+                    .append(money.format(e.getAmount(), currency, RU)).append('\n');
+        }
+        sb.append(link != null ? "\nИсправить: " + link : "\nИсправить можно в приложении: «Чеки» → «Изменить».");
+        api.sendMessage(user.getTelegramChatId(), sb.toString(),
+                List.of(List.of(new Button("↩️ Отменить", "ru:" + r.getId()))));
+    }
+
     // ---------- Тексты ----------
 
     static String helpText() {
         return """
                 <b>Что умеет бот</b>
-                📷 Пришлите <b>фото чека</b> или <b>файл</b> (JPG, PNG, PDF и др.) — я распознаю его и предложу записать.
+                📷 Пришлите <b>фото чека</b> или <b>файл</b> (JPG, PNG, PDF и др.) — я распознаю его и сразу добавлю в расходы (отменить можно кнопкой). Если сумму не удалось найти, попрошу подтвердить.
                 Для лучшего качества отправляйте чек <i>файлом</i> (без сжатия).
                 ✍️ Напишите расход текстом: <code>350 такси</code> или <code>обед 450</code> — категория подберётся сама.
 

@@ -45,6 +45,10 @@ public class User {
     @Column(name = "notify_email", nullable = false)
     private boolean notifyEmail = false;
 
+    /** Сразу добавлять распознанные чеки в расходы, без экрана подтверждения. */
+    @Column(name = "auto_confirm_receipts", nullable = false)
+    private boolean autoConfirmReceipts = true;
+
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
@@ -64,5 +68,7 @@ public class User {
     public boolean isNotifyTelegram() { return notifyTelegram; }
     public void setNotifyTelegram(boolean notifyTelegram) { this.notifyTelegram = notifyTelegram; }
     public boolean isNotifyEmail() { return notifyEmail; }
+    public boolean isAutoConfirmReceipts() { return autoConfirmReceipts; }
+    public void setAutoConfirmReceipts(boolean autoConfirmReceipts) { this.autoConfirmReceipts = autoConfirmReceipts; }
     public void setNotifyEmail(boolean notifyEmail) { this.notifyEmail = notifyEmail; }
 }

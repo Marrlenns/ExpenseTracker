@@ -14,6 +14,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long>, JpaSpec
 
     Optional<Expense> findByIdAndUserId(Long id, Long userId);
 
+    List<Expense> findByUserIdAndReceiptIdOrderByIdAsc(Long userId, Long receiptId);
+
     List<Expense> findByUserIdAndExpenseDateBetweenOrderByExpenseDateDesc(Long userId, LocalDate from, LocalDate to);
 
     List<Expense> findTop10ByUserIdOrderByExpenseDateDescIdDesc(Long userId);

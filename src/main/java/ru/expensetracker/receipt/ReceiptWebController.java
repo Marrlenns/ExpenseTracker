@@ -51,6 +51,7 @@ public class ReceiptWebController {
         Long uid = currentUser.id();
         Receipt receipt = receiptService.get(uid, id);
         model.addAttribute("receipt", receipt);
+        model.addAttribute("receiptExpenses", receiptService.expensesOf(uid, id));
         model.addAttribute("form", ReceiptReviewForm.of(receipt));
         model.addAttribute("categories", categoryService.available(uid));
         return "receipts/review";
@@ -77,6 +78,14 @@ public class ReceiptWebController {
             redirect.addFlashAttribute("errorText", e.getMessage());
             return "redirect:/receipts/" + id;
         }
+    }
+
+    /** Отменить запись чека: расходы удаляются, чек снова можно исправить и записать. */
+    @PostMapping("/{id}/unconfirm")
+    public String unconfirm(@PathVariable Long id, RedirectAttributes redirect) {
+        receiptService.unconfirm(currentUser.id(), id);
+        redirect.addFlashAttribute("success", "receipt.unconfirmed");
+        return "redirect:/receipts/" + id;
     }
 
     @PostMapping("/{id}/reprocess")

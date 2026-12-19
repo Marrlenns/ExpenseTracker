@@ -30,7 +30,29 @@
         <i class="bi bi-exclamation-triangle"></i> <span th:text="${receipt.errorMessage}"></span>
         <div class="mt-1" th:text="#{receipt.ocrHelp}"></div>
     </div>
-    <div th:if="${receipt.status.name() == 'CONFIRMED'}" class="alert alert-success" th:text="#{receipt.alreadyConfirmed}"></div>
+    <div th:if="${receipt.status.name() == 'CONFIRMED'}" class="alert alert-success">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <div>
+                <i class="bi bi-check2-circle"></i> <strong th:text="#{receipt.alreadyConfirmed}"></strong>
+                <div class="small mt-1" th:text="#{receipt.unconfirmHint}"></div>
+            </div>
+            <form th:action="@{/receipts/{id}/unconfirm(id=${receipt.id})}" method="post" th:attr="data-confirm=#{receipt.unconfirmConfirm}">
+                <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-arrow-counterclockwise"></i> <span th:text="#{receipt.unconfirm}"></span></button>
+            </form>
+        </div>
+        <div th:if="${receiptExpenses != null and !receiptExpenses.isEmpty()}" class="mt-2">
+            <div class="small fw-semibold mb-1" th:text="#{receipt.createdExpenses}"></div>
+            <ul class="list-unstyled mb-0 small">
+                <li th:each="e : ${receiptExpenses}" class="d-flex justify-content-between gap-3 py-1 border-top border-success-subtle">
+                    <span>
+                        <span th:replace="~{fragments/layout :: categoryBadge(${e.category})}"></span>
+                        <a th:href="@{/expenses/{id}/edit(id=${e.id})}" th:text="${e.description != null ? e.description : e.category.name}"></a>
+                    </span>
+                    <span class="fw-semibold text-nowrap" th:text="${@money.format(e.amount, e.currency)}"></span>
+                </li>
+            </ul>
+        </div>
+    </div>
 
     <div class="row g-4">
         <div class="col-lg-5">
